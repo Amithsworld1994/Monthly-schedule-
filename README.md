@@ -1,34 +1,5 @@
 # Monthly-schedule-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>January 2027 – S6 WP Timetable Calendar</title>
-  <style>
-    :root {
-      --cal-red: #b71c1c;
-      --cal-red-soft: #fdf2f2;
-      --cal-border: #2c2c2c;
-      --cal-grid: #8c8c8c;
-      --cal-text: #1a1a1a;
-      --cal-muted: #555555;
-      --bg-page: #eceef1;
-      --paper-bg: #ffffff;
-    }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--cal-text);
-      padding: 18px;
-      display: flex;
       flex-direction: column;
       align-items: center;
     }
