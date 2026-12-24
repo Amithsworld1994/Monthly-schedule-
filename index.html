@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>January 2027 – S6 WP Timetable Calendar</title>
+  <style>
+    :root {
+      --cal-red: #b71c1c;
+      --cal-red-soft: #fdf2f2;
+      --cal-border: #2c2c2c;
+      --cal-grid: #8c8c8c;
+      --cal-text: #1a1a1a;
+      --cal-muted: #555555;
+      --bg-page: #eceef1;
+      --paper-bg: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--cal-text);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .page-header {
+      width: 100%;
+      max-width: 1120px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #444;
+    }
+    .page-header strong { font-size: 15px; color: #1a1a1a; }
+
+    .month-tabs {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .month-tab-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-add,
+    .btn-delete,
+    .btn-save,
+    .btn-print,
+    .btn-month-bin,
+    .btn-nextmonth {
+      color: #fff;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-add { background-color: #6a1b9a; padding: 8px 16px; }
+    .btn-add:hover { background-color: #4a1270; }
+
+    .btn-delete { background-color: #b71c1c; padding: 8px 16px; }
+    .btn-delete:hover { background-color: #8e1313; }
+    .btn-delete:disabled { background-color: #c9a5a5; cursor: not-allowed; }
+
+    .btn-save { background-color: #1b5e20; padding: 8px 16px; }
+    .btn-save:hover { background-color: #144a18; }
+
+    .btn-print { background-color: var(--cal-red); padding: 8px 16px; }
+    .btn-print:hover { background-color: #8e1313; }
+
+    .btn-month-bin {
+      background-color: #555;
+      font-size: 11px;
+      padding: 5px 10px;
+    }
+    .btn-month-bin:hover { background-color: #333; }
+
+    .btn-nextmonth { background-color: #00695c; font-size: 14px; padding: 12px 26px; }
+    .btn-nextmonth:hover { background-color: #004d40; }
+
+    .save-status {
+      font-size: 12px;
+      color: #1b5e20;
+      font-weight: 600;
+      min-width: 110px;
+    }
+
+    .new-subject-panel {
+      width: 100%;
+      max-width: 1120px;
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #f5f0ff;
+      border: 1.5px solid #6a1b9a;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+    }
+    .new-subject-panel.show { display: flex; }
+
+    .new-subject-panel label { font-size: 12px; font-weight: 700; color: #4a1270; }
+    .new-subject-panel input,
+    .new-subject-panel select {
+      font-size: 12px;
+      padding: 6px 8px;
+      border: 1px solid #b39ddb;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+    .new-subject-panel input:focus,
+    .new-subject-panel select:focus { outline: 2px solid #6a1b9a; border-color: #6a1b9a; }
+    .new-subject-panel .hint { font-size: 11px; color: #555; flex-basis: 100%; }
+
+    .month-block {
+      width: 100%;
+      max-width: 1120px;
+      margin-bottom: 34px;
+    }
+
+    .calendar-sheet {
+      width: 100%;
+      background-color: var(--paper-bg);
+      border: 3px solid var(--cal-red);
+      outline: 1px solid #d9d9d9;
+      padding: 14px 18px 16px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12);
+    }
+
+    .cal-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      border-bottom: 2.5px solid var(--cal-red);
+      padding-bottom: 8px;
+      margin-bottom: 6px;
+    }
+
+    .header-left { font-size: 12px; line-height: 1.4; color: #333; font-weight: 600; }
+    .header-center { text-align: center; }
+    .year-month { display: flex; align-items: baseline; justify-content: center; gap: 12px; }
+    .year-num { font-size: 38px; font-weight: 900; color: var(--cal-text); letter-spacing: 1px; line-height: 1; }
+    .month-name-block { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+    .month-ml { font-size: 16px; font-weight: 800; color: var(--cal-red); }
+    .month-en { font-size: 22px; font-weight: 900; color: var(--cal-text); letter-spacing: 0.8px; }
+    .header-right { text-align: right; font-size: 12px; line-height: 1.4; color: #333; font-weight: 600; }
+
+    .header-badge {
+      display: inline-block;
+      background-color: var(--cal-red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 2px;
+      margin-top: 2px;
+    }
+
+    table.cal-grid {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 2px solid var(--cal-border);
+    }
+
+    table.cal-grid thead th {
+      border: 1.5px solid var(--cal-border);
+      padding: 6px 4px;
+      background-color: #f4f4f4;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    table.cal-grid thead th.sun-head { color: var(--cal-red); background-color: var(--cal-red-soft); }
+
+    .day-ml { display: block; font-size: 13px; font-weight: 800; line-height: 1.2; }
+    .day-en { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; margin-top: 1px; }
+
+    table.cal-grid tbody td {
+      border: 1px solid var(--cal-grid);
+      height: 86px;
+      vertical-align: top;
+      padding: 4px 6px;
+      background-color: #ffffff;
+      position: relative;
+    }
+
+    table.cal-grid tbody td.empty-cell { background-color: #f5f5f5; }
+    table.cal-grid tbody td.sun-cell,
+    table.cal-grid tbody td.second-sat { background-color: var(--cal-red-soft); }
+
+    .cell-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 3px; }
+
+    .date-num { font-size: 28px; font-weight: 900; line-height: 1; color: var(--cal-text); }
+    .sun-cell .date-num, .second-sat .date-num { color: var(--cal-red); }
+
+    .time-tag {
+      font-size: 9px;
+      font-weight: 700;
+      color: #555;
+      background-color: #eeeeee;
+      padding: 1px 4px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .sun-cell .time-tag, .second-sat .time-tag { background-color: #f8d7da; color: var(--cal-red); }
+
+    .class-box {
+      font-size: 10.5px;
+      line-height: 1.25;
+      font-weight: 700;
+      color: #1f1f1f;
+      margin-top: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .class-code { display: inline-block; font-size: 9px; font-weight: 800; color: var(--cal-red); margin-right: 3px; }
+    .class-sub { font-size: 9.5px; color: #444; font-weight: 600; display: block; margin-top: 1px; }
+    .sat-note { font-size: 9.5px; color: #777; font-style: italic; margin-top: 6px; }
+
+    .special-tag {
+      display: inline-block;
+      font-size: 8.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #fff;
+      background-color: var(--cal-red);
+      padding: 1px 4px;
+      border-radius: 2px;
+      margin-bottom: 2px;
+    }
+
+    .draggable-subject {
+      cursor: grab;
+      padding: 2px 3px;
+      border-radius: 3px;
+      transition: background-color 0.15s, box-shadow 0.15s;
+      user-select: none;
+      position: relative;
+    }
+    .draggable-subject:hover { background-color: #fff3e0; box-shadow: 0 0 0 1px var(--cal-red); }
+    .draggable-subject:active { cursor: grabbing; }
+    .draggable-subject.dragging { opacity: 0.4; }
+    .draggable-subject.selected { background-color: #ffe0b2; box-shadow: 0 0 0 2px var(--cal-red); }
+
+    .drop-target { outline: 2px dashed var(--cal-red); outline-offset: -2px; background-color: #fff8e1 !important; }
+    .cell-add-target { outline: 2px dashed #6a1b9a; outline-offset: -2px; background-color: #f3e5f5 !important; }
+
+    .floating-delete {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--cal-red);
+      color: #fff;
+      border: 2px solid #fff;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      z-index: 5;
+    }
+    .draggable-subject.selected .floating-delete { display: flex; }
+    .floating-delete:hover { background: #8e1313; }
+
+    .cal-footer {
+      margin-top: 10px;
+      border: 1.5px solid var(--cal-red);
+      padding: 6px 8px;
+      background-color: #fafafa;
+    }
+    .footer-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cal-red);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid #d4b2b2;
+      padding-bottom: 3px;
+      margin-bottom: 5px;
+    }
+    table.faculty-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    table.faculty-table td { padding: 2px 6px; border-bottom: 1px dotted #ccc; vertical-align: top; }
+    table.faculty-table tr:last-child td { border-bottom: none; }
+    .f-code { font-weight: 800; color: var(--cal-red); white-space: nowrap; width: 9%; }
+    .f-sub { font-weight: 600; width: 26%; }
+    .f-name { color: #444; width: 15%; }
+    .footer-bottom-note { margin-top: 5px; font-size: 9.5px; color: #555; text-align: center; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 8px;
+      padding: 22px 26px;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; color: var(--cal-red); margin-bottom: 8px; }
+    .modal-text { font-size: 13px; color: #333; margin-bottom: 18px; line-height: 1.4; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
+    .modal-btn { padding: 8px 20px; font-size: 13px; font-weight: 700; border: none; border-radius: 4px; cursor: pointer; }
+    .modal-btn.copy { background: #1565c0; color: #fff; }
+    .modal-btn.copy:hover { background: #0d47a1; }
+    .modal-btn.move { background: var(--cal-red); color: #fff; }
+    .modal-btn.move:hover { background: #8e1313; }
+    .modal-btn.cancel { background: #e0e0e0; color: #333; }
+    .modal-btn.cancel:hover { background: #bdbdbd; }
+
+    .month-bin-wrapper {
+      border: 2px solid #555;
+      border-radius: 6px;
+      background: #fafafa;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+    .month-bin-wrapper.open { display: block; }
+    .month-bin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      background: #eeeeee;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid #ccc;
+    }
+    .month-bin-header-left { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: #333; }
+    .month-bin-count { background: var(--cal-red); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 10px; }
+    .month-bin-toggle-arrow { font-size: 13px; color: #555; transition: transform 0.25s; }
+    .month-bin-wrapper.open .month-bin-toggle-arrow { transform: rotate(180deg); }
+    .month-bin-body { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; padding: 0 14px; }
+    .month-bin-wrapper.open .month-bin-body { max-height: 400px; padding: 10px 14px; }
+    .month-bin-empty { font-size: 12px; color: #888; font-style: italic; padding: 6px 0; }
+    .month-bin-items { display: flex; flex-wrap: wrap; gap: 8px; }
+    .month-bin-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #333;
+    }
+    .month-bin-item .class-code { margin-right: 4px; }
+    .bin-restore-btn {
+      background: #1565c0;
+      color: #fff;
+      border: none;
+      border-radius: 3px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bin-restore-btn:hover { background: #0d47a1; }
+
+    .restore-pop { animation: restorePop 0.4s ease; }
+    @keyframes restorePop {
+      0% { transform: scale(0.5); opacity: 0; }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .add-month-bar {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 30px;
+    }
+    .add-month-hint { font-size: 11px; color: #666; text-align: center; margin-top: 6px; }
+
+    @page { size: A4 landscape; margin: 8mm; }
+
+    @media print {
+      body { background-color: #fff; padding: 0; }
+      .page-header, .month-tabs, .new-subject-panel, .add-month-bar, .month-bin-wrapper { display: none !important; }
+      .month-block { margin-bottom: 0; page-break-after: always; }
+      .calendar-sheet {
+        max-width: 100%;
+        box-shadow: none;
+        outline: none;
+        border: 2.5px solid var(--cal-red);
+        padding: 8px 10px 10px;
+      }
+      table.cal-grid tbody td { height: 76px; }
+      .draggable-subject { cursor: default; }
+      .modal-overlay { display: none !important; }
+      .floating-delete { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <strong>January 2027 – S6 WP Timetable Calendar</strong> &bull; College of Engineering Thalassery (Dept. of Civil Engineering)
+    <br /><span style="font-size:11px;color:#666;">Each month has its own tab bar (New Subject, Delete Selected, Save Layout, Print / Save as PDF, Bin). Use <b>＋ Add Next Month</b> at the bottom to build the whole year.</span>
+  </div>
+
+  <div id="calendarContainer"></div>
+
+  <div class="add-month-bar" id="addMonthBar">
+    <div style="text-align:center;">
+      <button class="btn-nextmonth" id="btnNextMonth">＋ Add Next Month</button>
+      <div class="add-month-hint" id="addMonthHint">Click to generate the next month with the same weekly pattern.</div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="actionModal">
+    <div class="modal-box">
+      <div class="modal-title">Copy or Move Subject?</div>
+      <div class="modal-text" id="modalText">You dragged a subject to a new day. Copy keeps the original; Move removes it from the original.</div>
+      <div class="modal-actions">
+        <button class="modal-btn copy" id="btnCopy">Copy</button>
+        <button class="modal-btn move" id="btnMove">Move</button>
+        <button class="modal-btn cancel" id="btnCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const MONTHS = [
+        { name: 'JANUARY', ml: 'ജനുവരി', days: 31, startDow: 5 },
+        { name: 'FEBRUARY', ml: 'ഫെബ്രുവരി', days: 28, startDow: 1 },
+        { name: 'MARCH', ml: 'മാർച്ച്', days: 31, startDow: 1 },
+        { name: 'APRIL', ml: 'ഏപ്രിൽ', days: 30, startDow: 4 },
+        { name: 'MAY', ml: 'മേയ്', days: 31, startDow: 6 },
+        { name: 'JUNE', ml: 'ജൂൺ', days: 30, startDow: 2 },
+        { name: 'JULY', ml: 'ജൂലൈ', days: 31, startDow: 4 },
+        { name: 'AUGUST', ml: 'ഓഗസ്റ്റ്', days: 31, startDow: 0 },
+        { name: 'SEPTEMBER', ml: 'സെപ്റ്റംബർ', days: 30, startDow: 3 },
+        { name: 'OCTOBER', ml: 'ഒക്ടോബർ', days: 31, startDow: 5 },
+        { name: 'NOVEMBER', ml: 'നവംബർ', days: 30, startDow: 1 },
+        { name: 'DECEMBER', ml: 'ഡിസംബർ', days: 31, startDow: 3 }
+      ];
+
+      // Sunday has OE + Environmental Lab; Saturday has nothing (2nd Sat gets labs only)
+      const WEEKLY_PATTERN = {
+        0: [
+          { code: 'OECET614', name: 'OE (Open Elective)' },
+          { code: 'PCCEL609', name: 'Environmental Engg. Lab' }
+        ],
+        1: [ { code: 'PCCET601', name: 'Quantity Surveying & Valuation' } ],
+        2: [ { code: 'PECET633', name: 'Ground Improvement Techniques' } ],
+        3: [ { code: 'PCCET602', name: 'Design of Steel Structures' } ],
+        4: [ { code: 'GCEST605', name: 'Design Thinking & Product Dev.' } ],
+        5: [ { code: 'PBCET604', name: 'Construction Project Management' } ],
+        6: []
+      };
+
+      const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      // ----- Build month tbody -----
+      function buildMonthBody(monthIdx) {
+        const m = MONTHS[monthIdx];
+        const totalCells = Math.ceil((m.startDow + m.days) / 7) * 7;
+        let html = '';
+        let dayCounter = 0;
+        for (let row = 0; row < totalCells / 7; row++) {
+          html += '<tr>';
+          for (let col = 0; col < 7; col++) {
+            const cellIndex = row * 7 + col;
+            if (cellIndex < m.startDow || dayCounter >= m.days) {
+              html += '<td class="empty-cell"></td>';
+              continue;
+            }
+            dayCounter++;
+            const dateNum = dayCounter;
+            const dow = col;
+            const isSunday = dow === 0;
+            const isSecondSat = dow === 6 && dateNum >= 8 && dateNum <= 14;
+            const isOtherSat = dow === 6 && !isSecondSat;
+
+            let classes = '';
+            if (isSunday) classes += 'sun-cell ';
+            if (isSecondSat) classes += 'second-sat ';
+
+            html += '<td class="' + classes.trim() + '">';
+            html += '<div class="cell-top"><span class="date-num">' + dateNum + '</span>';
+            if (!isOtherSat) html += '<span class="time-tag">5–8 PM</span>';
+            html += '</div>';
+
+            if (isSecondSat) html += '<span class="special-tag">2nd Saturday</span>';
+
+            let subjects = [];
+            if (isSecondSat) {
+              // 2nd Saturday: ONLY Transp Lab / Mini Project — Environmental Lab removed from Saturday
+              subjects = [
+                { code: 'PCCEL607', name: 'Transp. Lab / PCCEP608 Mini Proj.' }
+              ];
+            } else if (isOtherSat) {
+              html += '<div class="sat-note">No scheduled class</div>';
+            } else {
+              subjects = WEEKLY_PATTERN[dow] || [];
+            }
+
+            if (subjects.length > 0) {
+              html += '<div class="class-box">';
+              subjects.forEach(s => {
+                html += '<div class="draggable-subject" draggable="true" data-subject="' + s.code + '">';
+                html += '<span class="class-code">' + s.code + '</span> ' + escapeHtml(s.name);
+                html += '<button class="floating-delete" title="Delete">&times;</button>';
+                html += '</div>';
+              });
+              html += '</div>';
+            }
+            html += '</td>';
+          }
+          html += '</tr>';
+        }
+        return html;
+      }
+
+      // ----- Build month block -----
+      function buildMonthBlock(monthIdx) {
+        const m = MONTHS[monthIdx];
+        const block = document.createElement('div');
+        block.className = 'month-block';
+        block.dataset.month = monthIdx;
+
+        const tabs = document.createElement('div');
+        tabs.className = 'month-tabs';
+        tabs.innerHTML = `
+          <div class="month-tab-actions">
+            <button class="btn-add" data-act="new-subject">+ New Subject</button>
+            <button class="btn-delete" data-act="delete-selected" disabled>Delete Selected</button>
+            <button class="btn-save" data-act="save-layout">Save Layout</button>
+            <button class="btn-print" data-act="print">Print / Save as PDF</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="save-status" data-act="save-status"></span>
+            <button class="btn-month-bin" data-month-bin="${monthIdx}">🗑️ Bin (0)</button>
+          </div>
+        `;
+
+        const form = document.createElement('div');
+        form.className = 'new-subject-panel';
+        form.innerHTML = `
+          <label>Code:</label>
+          <input type="text" class="ns-code" placeholder="e.g. PCCET699" maxlength="12" />
+          <label>Subject Name:</label>
+          <input type="text" class="ns-name" placeholder="e.g. Bridge Engineering" maxlength="60" />
+          <label>Add to cell:</label>
+          <select class="ns-cell"></select>
+          <button class="btn-add ns-confirm">Add Subject</button>
+          <button class="btn-delete ns-cancel">Cancel</button>
+          <div class="hint">Tip: click any day cell first to auto-select it in the dropdown.</div>
+        `;
+
+        const sheet = document.createElement('div');
+        sheet.className = 'calendar-sheet';
+        sheet.innerHTML = `
+          <div class="cal-header">
+            <div class="header-left">
+              College of Engineering Thalassery<br />
+              Department of Civil Engineering
+            </div>
+            <div class="header-center">
+              <div class="year-month">
+                <span class="year-num">2027</span>
+                <div class="month-name-block">
+                  <span class="month-ml">${m.ml}</span>
+                  <span class="month-en">${m.name}</span>
+                </div>
+              </div>
+            </div>
+            <div class="header-right">
+              S6 WP TIMETABLE<br />
+              <span class="header-badge">5:00 – 8:00 PM</span>
+            </div>
+          </div>
+          <table class="cal-grid">
+            <thead>
+              <tr>
+                <th class="sun-head"><span class="day-ml">ഞായർ</span><span class="day-en">SUNDAY</span></th>
+                <th><span class="day-ml">തിങ്കൾ</span><span class="day-en">MONDAY</span></th>
+                <th><span class="day-ml">ചൊവ്വ</span><span class="day-en">TUESDAY</span></th>
+                <th><span class="day-ml">ബുധൻ</span><span class="day-en">WEDNESDAY</span></th>
+                <th><span class="day-ml">വ്യാഴം</span><span class="day-en">THURSDAY</span></th>
+                <th><span class="day-ml">വെള്ളി</span><span class="day-en">FRIDAY</span></th>
+                <th><span class="day-ml">ശനി</span><span class="day-en">SATURDAY</span></th>
+              </tr>
+            </thead>
+            <tbody>${buildMonthBody(monthIdx)}</tbody>
+          </table>
+          <div class="cal-footer">
+            <div class="footer-title">S6 WP – Course &amp; Faculty Details</div>
+            <table class="faculty-table">
+              <tr><td class="f-code">OECET614</td><td class="f-sub">Open Elective</td><td class="f-name">–</td></tr>
+              <tr><td class="f-code">PCCET601</td><td class="f-sub">Quantity Surveying &amp; Valuation</td><td class="f-name">–</td></tr>
+              <tr><td class="f-code">PCCET602</td><td class="f-sub">Design of Steel Structures</td><td class="f-name">–</td></tr>
+              <tr><td class="f-code">PECET633</td><td class="f-sub">Ground Improvement Techniques</td><td class="f-name">–</td></tr>
+              <tr><td class="f-code">PBCET604</td><td class="f-sub">Construction Project Management</td><td class="f-name">–</td></tr>
+              <tr><td class="f-code">GCEST605</td><td class="f-sub">Design Thinking &amp; Product Dev.</td><td class="f-name">–</td></tr>
+              <tr><td class="f-code">PCCEL607</td><td class="f-sub">Transportation Lab</td><td class="f-name">–</td></tr>
+              <tr><td class="f-code">PCCEP608</td><td class="f-sub">Mini Project</td><td class="f-name">–</td></tr>
+              <tr><td class="f-code">PCCEL609</td><td class="f-sub">Environmental Engg. Lab</td><td class="f-name">–</td></tr>
+            </table>
+            <div class="footer-bottom-note">
+              * Environmental Engg. Lab (PCCEL609) on every Sunday &bull; 2nd Saturday: Transportation Lab / Mini Project &bull; All sessions 5:00 – 8:00 PM &bull; Drag subjects to reschedule (Copy / Move)
+            </div>
+          </div>
+        `;
+
+        const binWrapper = document.createElement('div');
+        binWrapper.className = 'month-bin-wrapper';
+        binWrapper.innerHTML = `
+          <div class="month-bin-header">
+            <div class="month-bin-header-left">
+              <span>🗑️ ${m.name} Bin</span>
+              <span class="month-bin-count">0</span>
+            </div>
+            <span class="month-bin-toggle-arrow">▼</span>
+          </div>
+          <div class="month-bin-body">
+            <div class="month-bin-empty">Bin is empty. Deleted subjects from ${m.name} will appear here.</div>
+            <div class="month-bin-items"></div>
+          </div>
+        `;
+
+        block.appendChild(tabs);
+        block.appendChild(form);
+        block.appendChild(sheet);
+        block.appendChild(binWrapper);
+
+        return { block, tabs, form, sheet, binWrapper };
+      }
+
+      // ----- State -----
+      let currentMonthIdx = -1;
+      const container = document.getElementById('calendarContainer');
+      const btnNextMonth = document.getElementById('btnNextMonth');
+      const addMonthHint = document.getElementById('addMonthHint');
+
+      let draggedEl = null;
+      let pendingDrop = null;
+      let selectedSubject = null;
+      let selectedCell = null;
+      const monthBins = {};
+
+      const modal = document.getElementById('actionModal');
+      const btnCopy = document.getElementById('btnCopy');
+      const btnMove = document.getElementById('btnMove');
+      const btnCancel = document.getElementById('btnCancel');
+      const modalText = document.getElementById('modalText');
+
+      // ----- Helpers -----
+      function assignCellIds() {
+        let counter = 0;
+        container.querySelectorAll('.month-block').forEach(block => {
+          const mIdx = parseInt(block.dataset.month, 10);
+          block.querySelectorAll('table.cal-grid tbody td').forEach(td => {
+            td.dataset.cellId = 'm' + mIdx + '-c' + (counter++);
+          });
+        });
+      }
+
+      function getOrCreateClassBox(cell) {
+        let box = cell.querySelector('.class-box');
+        if (!box) {
+          const satNote = cell.querySelector('.sat-note');
+          if (satNote) satNote.remove();
+          box = document.createElement('div');
+          box.className = 'class-box';
+          cell.appendChild(box);
+        }
+        return box;
+      }
+
+      function cloneSubject(el) {
+        const clone = el.cloneNode(true);
+        clone.classList.remove('dragging', 'selected');
+        clone.dataset.bound = '';
+        const oldBtn = clone.querySelector('.floating-delete');
+        if (oldBtn) oldBtn.remove();
+        const delBtn = document.createElement('button');
+        delBtn.className = 'floating-delete';
+        delBtn.title = 'Delete';
+        delBtn.innerHTML = '&times;';
+        clone.appendChild(delBtn);
+        return clone;
+      }
+
+      // ----- Bind everything -----
+      function bindAll() {
+        bindSubjects();
+        bindCells();
+        bindMonthTabs();
+        bindMonthBins();
+        bindMonthForms();
+        populateCellDropdown();
+      }
+
+      function bindSubjects() {
+        container.querySelectorAll('.draggable-subject').forEach(el => {
+          if (el.dataset.bound === '1') return;
+          el.dataset.bound = '1';
+
+          el.addEventListener('dragstart', function(e) {
+            draggedEl = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', this.dataset.subject || '');
+          });
+          el.addEventListener('dragend', function() {
+            this.classList.remove('dragging');
+            draggedEl = null;
+            document.querySelectorAll('.drop-target').forEach(c => c.classList.remove('drop-target'));
+          });
+          el.addEventListener('click', function(e) {
+            if (e.target.closest('.floating-delete')) return;
+            e.stopPropagation();
+            if (selectedSubject === this) {
+              this.classList.remove('selected');
+              selectedSubject = null;
+              updateAllDeleteButtons();
+            } else {
+              if (selectedSubject) selectedSubject.classList.remove('selected');
+              this.classList.add('selected');
+              selectedSubject = this;
+              updateAllDeleteButtons();
+            }
+          });
+          const delBtn = el.querySelector('.floating-delete');
+          if (delBtn) {
+            delBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              deleteSubject(el);
+            });
+          }
+        });
+      }
+
+      function updateAllDeleteButtons() {
+        container.querySelectorAll('[data-act="delete-selected"]').forEach(btn => {
+          btn.disabled = !selectedSubject;
+        });
+      }
+
+      function bindCells() {
+        container.querySelectorAll('table.cal-grid tbody td').forEach(td => {
+          if (td.dataset.cellBound === '1') return;
+          td.dataset.cellBound = '1';
+
+          td.addEventListener('click', function(e) {
+            if (e.target.closest('.draggable-subject')) return;
+            if (e.target.closest('.floating-delete')) return;
+            if (this.classList.contains('empty-cell')) return;
+            selectCell(this);
+          });
+
+          td.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            if (!this.classList.contains('empty-cell')) this.classList.add('drop-target');
+          });
+          td.addEventListener('dragleave', function() { this.classList.remove('drop-target'); });
+          td.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('drop-target');
+            if (!draggedEl || this.classList.contains('empty-cell')) return;
+            if (draggedEl.parentElement && draggedEl.parentElement.closest('td') === this) return;
+            pendingDrop = { sourceEl: draggedEl, targetCell: this };
+            modalText.innerHTML = 'You dragged <b>' + (draggedEl.dataset.subject || 'subject') +
+              '</b> to a new day. Copy keeps the original; Move removes it from the original.';
+            modal.classList.add('show');
+          });
+
+          if (td.classList.contains('empty-cell')) {
+            td.addEventListener('dragover', e => e.preventDefault());
+            td.addEventListener('drop', e => e.preventDefault());
+          }
+        });
+      }
+
+      function bindMonthTabs() {
+        container.querySelectorAll('.month-block').forEach(block => {
+          if (block.dataset.tabsBound === '1') return;
+          block.dataset.tabsBound = '1';
+          const mIdx = parseInt(block.dataset.month, 10);
+
+          block.querySelector('[data-act="new-subject"]').addEventListener('click', function() {
+            const form = block.querySelector('.new-subject-panel');
+            form.classList.toggle('show');
+            if (form.classList.contains('show')) {
+              if (selectedCell && selectedCell.dataset.cellId) {
+                const sel = form.querySelector('.ns-cell');
+                if (sel) sel.value = selectedCell.dataset.cellId;
+              }
+              const inp = form.querySelector('.ns-code');
+              if (inp) inp.focus();
+            }
+          });
+
+          block.querySelector('[data-act="delete-selected"]').addEventListener('click', function() {
+            if (selectedSubject) deleteSubject(selectedSubject);
+          });
+
+          block.querySelector('[data-act="save-layout"]').addEventListener('click', function() {
+            saveLayout(block.querySelector('[data-act="save-status"]'));
+          });
+
+          block.querySelector('[data-act="print"]').addEventListener('click', function() {
+            window.print();
+          });
+        });
+      }
+
+      function bindMonthBins() {
+        container.querySelectorAll('.month-block').forEach(block => {
+          const mIdx = parseInt(block.dataset.month, 10);
+          if (!monthBins[mIdx]) monthBins[mIdx] = [];
+
+          const binBtn = block.querySelector('[data-month-bin]');
+          const binWrapper = block.querySelector('.month-bin-wrapper');
+          const binHeader = block.querySelector('.month-bin-header');
+          const binCount = block.querySelector('.month-bin-count');
+          const binItems = block.querySelector('.month-bin-items');
+          const binEmpty = block.querySelector('.month-bin-empty');
+
+          function refresh() {
+            const store = monthBins[mIdx] || [];
+            binCount.textContent = store.length;
+            binBtn.textContent = '🗑️ Bin (' + store.length + ')';
+            if (store.length === 0) {
+              binEmpty.style.display = 'block';
+              binItems.innerHTML = '';
+              return;
+            }
+            binEmpty.style.display = 'none';
+            binItems.innerHTML = '';
+            store.forEach((item, idx) => {
+              const div = document.createElement('div');
+              div.className = 'month-bin-item';
+              div.innerHTML = '<span>' + item.label + '</span>' +
+                '<button class="bin-restore-btn" data-idx="' + idx + '">Restore</button>';
+              binItems.appendChild(div);
+            });
+            binItems.querySelectorAll('.bin-restore-btn').forEach(btn => {
+              btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const idx = parseInt(this.dataset.idx, 10);
+                restoreFromMonthBin(mIdx, idx, refresh);
+              });
+            });
+          }
+
+          binBtn.addEventListener('click', function() {
+            binWrapper.classList.toggle('open');
+            refresh();
+          });
+          binHeader.addEventListener('click', function() {
+            binWrapper.classList.toggle('open');
+          });
+
+          block._refreshBin = refresh;
+          refresh();
+        });
+      }
+
+      function restoreFromMonthBin(mIdx, idx, refreshCb) {
+        const store = monthBins[mIdx] || [];
+        const item = store[idx];
+        if (!item) return;
+        const targetCell = document.querySelector('table.cal-grid tbody td[data-cell-id="' + item.cellId + '"]');
+        if (!targetCell) {
+          const fallback = container.querySelector('.month-block[data-month="' + mIdx + '"] table.cal-grid tbody td:not(.empty-cell)');
+          if (fallback) placeSubjectInCell(fallback, item.htmlContent);
+        } else {
+          placeSubjectInCell(targetCell, item.htmlContent);
+        }
+        store.splice(idx, 1);
+        if (refreshCb) refreshCb();
+      }
+
+      function placeSubjectInCell(cell, htmlContent) {
+        let box = cell.querySelector('.class-box');
+        if (!box) {
+          const satNote = cell.querySelector('.sat-note');
+          if (satNote) satNote.remove();
+          box = document.createElement('div');
+          box.className = 'class-box';
+          cell.appendChild(box);
+        }
+        const temp = document.createElement('div');
+        temp.innerHTML = htmlContent;
+        const newEl = temp.firstElementChild;
+        newEl.classList.remove('dragging', 'selected');
+        newEl.dataset.bound = '';
+        const oldBtn = newEl.querySelector('.floating-delete');
+        if (oldBtn) oldBtn.remove();
+        const delBtn = document.createElement('button');
+        delBtn.className = 'floating-delete';
+        delBtn.title = 'Delete';
+        delBtn.innerHTML = '&times;';
+        newEl.appendChild(delBtn);
+        newEl.classList.add('restore-pop');
+        box.appendChild(newEl);
+        bindSubjects();
+        setTimeout(() => newEl.classList.remove('restore-pop'), 500);
+      }
+
+      function selectCell(td) {
+        if (selectedCell) selectedCell.classList.remove('cell-add-target');
+        selectedCell = td;
+        td.classList.add('cell-add-target');
+
+        // Update the dropdown inside the SAME month's form
+        const block = td.closest('.month-block');
+        if (block) {
+          const sel = block.querySelector('.ns-cell');
+          if (sel && td.dataset.cellId) {
+            const hasOpt = Array.from(sel.options).some(o => o.value === td.dataset.cellId);
+            if (hasOpt) sel.value = td.dataset.cellId;
+          }
+        }
+      }
+
+      document.addEventListener('click', function(e) {
+        if (e.target.closest('.draggable-subject') || e.target.closest('.floating-delete') ||
+            e.target.closest('.month-bin-wrapper') || e.target.closest('.new-subject-panel') ||
+            e.target.closest('.add-month-bar') || e.target.closest('.month-tabs')) return;
+        if (selectedSubject) {
+          selectedSubject.classList.remove('selected');
+          selectedSubject = null;
+          updateAllDeleteButtons();
+        }
+        if (selectedCell && !e.target.closest('td')) {
+          selectedCell.classList.remove('cell-add-target');
+          selectedCell = null;
+        }
+      });
+
+      // ----- Delete -----
+      function deleteSubject(el) {
+        if (!el) return;
+        const cell = el.closest('td');
+        const cellId = cell ? cell.dataset.cellId : '';
+        const block = el.closest('.month-block');
+        const mIdx = block ? parseInt(block.dataset.month, 10) : 0;
+
+        const binWrapper = block ? block.querySelector('.month-bin-wrapper') : null;
+        const binRect = binWrapper ? binWrapper.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+        const rect = el.getBoundingClientRect();
+
+        const clone = el.cloneNode(true);
+        clone.classList.remove('selected', 'dragging');
+        clone.style.position = 'fixed';
+        clone.style.left = rect.left + 'px';
+        clone.style.top = rect.top + 'px';
+        clone.style.width = rect.width + 'px';
+        clone.style.height = rect.height + 'px';
+        clone.style.zIndex = '2000';
+        clone.style.pointerEvents = 'none';
+        clone.style.transition = 'transform 0.6s cubic-bezier(0.5,-0.3,0.7,1.3), opacity 0.6s';
+        document.body.appendChild(clone);
+
+        const dx = binRect.left + binRect.width / 2 - (rect.left + rect.width / 2);
+        const dy = binRect.top + binRect.height / 2 - (rect.top + rect.height / 2);
+
+        requestAnimationFrame(() => {
+          clone.style.transform = 'translate(' + dx + 'px, ' + dy + 'px) scale(0.2)';
+          clone.style.opacity = '0.2';
+        });
+
+        setTimeout(() => {
+          clone.remove();
+          const sourceBox = el.parentElement;
+          if (sourceBox) sourceBox.removeChild(el);
+          const label = el.dataset.subject || 'subject';
+          if (!monthBins[mIdx]) monthBins[mIdx] = [];
+          monthBins[mIdx].push({
+            subjectCode: el.dataset.subject || '',
+            label: label,
+            htmlContent: el.outerHTML,
+            cellId: cellId
+          });
+          if (block && block._refreshBin) block._refreshBin();
+          if (binWrapper) binWrapper.classList.add('open');
+          if (selectedSubject === el) {
+            selectedSubject = null;
+            updateAllDeleteButtons();
+          }
+        }, 620);
+      }
+
+      // ----- Modal -----
+      function closeModal() { modal.classList.remove('show'); pendingDrop = null; }
+      btnCancel.addEventListener('click', closeModal);
+      modal.addEventListener('click', function(e) { if (e.target === modal) closeModal(); });
+
+      btnCopy.addEventListener('click', function() {
+        if (!pendingDrop) return;
+        const { sourceEl, targetCell } = pendingDrop;
+        const targetBox = getOrCreateClassBox(targetCell);
+        const clone = cloneSubject(sourceEl);
+        targetBox.appendChild(clone);
+        bindSubjects();
+        closeModal();
+      });
+
+      btnMove.addEventListener('click', function() {
+        if (!pendingDrop) return;
+        const { sourceEl, targetCell } = pendingDrop;
+        const targetBox = getOrCreateClassBox(targetCell);
+        const sourceBox = sourceEl.parentElement;
+        if (sourceBox) sourceBox.removeChild(sourceEl);
+        targetBox.appendChild(sourceEl);
+        closeModal();
+      });
+
+      // ----- Per-month New Subject form -----
+      function populateCellDropdown() {
+        container.querySelectorAll('.month-block').forEach(block => {
+          const mIdx = parseInt(block.dataset.month, 10);
+          const m = MONTHS[mIdx];
+          const sel = block.querySelector('.ns-cell');
+          if (!sel) return;
+          sel.innerHTML = '';
+          block.querySelectorAll('table.cal-grid tbody td').forEach(td => {
+            if (td.classList.contains('empty-cell')) return;
+            const dateNum = td.querySelector('.date-num');
+            const dateText = dateNum ? dateNum.textContent : '?';
+            const col = Array.from(td.parentElement.children).indexOf(td);
+            const opt = document.createElement('option');
+            opt.value = td.dataset.cellId || '';
+            opt.textContent = m.name + ' – ' + DAY_NAMES[col] + ' ' + dateText;
+            sel.appendChild(opt);
+          });
+        });
+      }
+
+      function bindMonthForms() {
+        container.querySelectorAll('.month-block').forEach(block => {
+          if (block.dataset.formBound === '1') return;
+          block.dataset.formBound = '1';
+          const form = block.querySelector('.new-subject-panel');
+          const codeInp = form.querySelector('.ns-code');
+          const nameInp = form.querySelector('.ns-name');
+          const sel = form.querySelector('.ns-cell');
+          const confirmBtn = form.querySelector('.ns-confirm');
+          const cancelBtn = form.querySelector('.ns-cancel');
+
+          cancelBtn.addEventListener('click', function() {
+            form.classList.remove('show');
+            codeInp.value = '';
+            nameInp.value = '';
+          });
+
+          confirmBtn.addEventListener('click', function() {
+            const code = codeInp.value.trim().toUpperCase();
+            const name = nameInp.value.trim();
+            const cellId = sel.value;
+            if (!code || !name) { alert('Please enter both a subject code and a name.'); return; }
+            if (!cellId) { alert('Please choose a day cell.'); return; }
+
+            const targetCell = document.querySelector('table.cal-grid tbody td[data-cell-id="' + cellId + '"]');
+            if (!targetCell) { alert('Could not find that day cell.'); return; }
+
+            const box = getOrCreateClassBox(targetCell);
+            const subjectEl = document.createElement('div');
+            subjectEl.className = 'draggable-subject';
+            subjectEl.draggable = true;
+            subjectEl.dataset.subject = code;
+            subjectEl.innerHTML = '<span class="class-code">' + code + '</span> ' + escapeHtml(name) +
+              '<button class="floating-delete" title="Delete">&times;</button>';
+            subjectEl.classList.add('restore-pop');
+            box.appendChild(subjectEl);
+            bindSubjects();
+            setTimeout(() => subjectEl.classList.remove('restore-pop'), 500);
+
+            codeInp.value = '';
+            nameInp.value = '';
+            form.classList.remove('show');
+            if (selectedCell) { selectedCell.classList.remove('cell-add-target'); selectedCell = null; }
+          });
+        });
+      }
+
+      // ----- Add Next Month -----
+      function addMonth(monthIdx) {
+        const { block } = buildMonthBlock(monthIdx);
+        container.appendChild(block);
+        assignCellIds();
+        bindAll();
+      }
+
+      btnNextMonth.addEventListener('click', function() {
+        if (currentMonthIdx >= MONTHS.length - 1) {
+          addMonthHint.textContent = 'All 12 months generated. No more months to add.';
+          btnNextMonth.disabled = true;
+          btnNextMonth.style.opacity = '0.5';
+          btnNextMonth.style.cursor = 'not-allowed';
+          return;
+        }
+        currentMonthIdx++;
+        addMonth(currentMonthIdx);
+        const newBlock = container.querySelector('.month-block[data-month="' + currentMonthIdx + '"]');
+        if (newBlock) newBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        addMonthHint.textContent = MONTHS[currentMonthIdx].name + ' added. Click again for ' +
+          (currentMonthIdx < MONTHS.length - 1 ? MONTHS[currentMonthIdx + 1].name : '(end of year)') + '.';
+      });
+
+      // ----- Save Layout -----
+      function saveLayout(statusEl) {
+        container.querySelectorAll('.month-block').forEach(block => {
+          const mIdx = parseInt(block.dataset.month, 10);
+          const store = monthBins[mIdx] || [];
+          block.dataset.binStore = JSON.stringify(store);
+        });
+
+        const containerClone = container.cloneNode(true);
+        containerClone.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+        containerClone.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
+        containerClone.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+        containerClone.querySelectorAll('.cell-add-target').forEach(el => el.classList.remove('cell-add-target'));
+        containerClone.querySelectorAll('.restore-pop').forEach(el => el.classList.remove('restore-pop'));
+        containerClone.querySelectorAll('.new-subject-panel.show').forEach(el => el.classList.remove('show'));
+
+        const doctype = '<!DOCTYPE html>\n';
+        const headStart = '<html lang="en">\n<head>\n';
+        const meta = '  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>January 2027 – S6 WP Timetable Calendar</title>\n';
+        const styleTag = document.querySelector('style').outerHTML;
+        const headEnd = '</head>\n<body>\n';
+        const pageHeaderHTML = document.querySelector('.page-header').outerHTML;
+        const addMonthBarHTML = document.getElementById('addMonthBar').outerHTML;
+        const modalHTML = document.getElementById('actionModal').outerHTML;
+        const originalScript = document.querySelector('script').textContent;
+
+        const fullHTML = doctype + headStart + meta + '  ' + styleTag + '\n' + headEnd +
+          '  ' + pageHeaderHTML + '\n' +
+          '  <div id="calendarContainer">' + containerClone.innerHTML + '</div>\n' +
+          '  ' + addMonthBarHTML + '\n' +
+          '  ' + modalHTML + '\n' +
+          '  <script>\n' + originalScript + '\n  <\/script>\n' +
+          '</body>\n</html>';
+
+        const blob = new Blob([fullHTML], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'S6_WP_Timetable_January_2027.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        if (statusEl) {
+          statusEl.textContent = '✓ Saved! Check downloads.';
+          setTimeout(() => { statusEl.textContent = ''; }, 4000);
+        }
+      }
+
+      // ----- Init -----
+      currentMonthIdx = 0;
+      addMonth(0);
+      addMonthHint.textContent = 'January 2027 loaded. Click to add FEBRUARY.';
+    })();
+  </script>
+
+</body>
+</html>
